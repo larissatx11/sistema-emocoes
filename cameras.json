@@ -1,0 +1,27 @@
+{
+    "1": {
+        "nome": "Conexão IP",
+        "tipo": "http",
+        "ip": "192.168.0.12",
+        "porta": 8080,
+        "caminho": "/video"
+    },
+    "2": {
+        "nome": "Conexão RTSP",
+        "tipo": "rtsp",
+        "ip": "192.168.0.50",
+        "porta": 554,
+        "usuario": "admin",
+        "senha": "sua_senha_aqui",
+        "caminho": "/cam/realmonitor?channel=1&subtype=0"
+    },
+    "3": {
+        "nome": "Simulador VLC Local",
+        "tipo": "rtsp",
+        "ip": "172.30.32.1",
+        "porta": 8554,
+        "usuario": "",
+        "senha": "",
+        "caminho": "/teste"
+    }
+}
