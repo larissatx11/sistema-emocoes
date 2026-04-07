@@ -9,14 +9,14 @@ def load_camera_configs():
         # JSON com suporte para HTTP e RTSP
         default_config = {
             "1": {
-                "nome": "Conexão IP",
+                "nome": "Conexao IP",
                 "tipo": "http",
                 "ip": "192.168.0.12",
                 "porta": 8080,
                 "caminho": "/video"
             },
             "2": {
-                "nome": "Conexão RTSP",
+                "nome": "Conexao RTSP",
                 "tipo": "rtsp",
                 "ip": "192.168.0.50",
                 "porta": 554,

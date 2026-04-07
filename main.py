@@ -6,6 +6,16 @@ import datetime
 import math
 import openvino as ov
 
+# --- TRANSPLANTE PYTORCH ---
+import torch
+_original_load = torch.load
+def _patched_load(*args, **kwargs):
+    kwargs['weights_only'] = False
+    return _original_load(*args, **kwargs)
+torch.load = _patched_load
+
+from hsemotion.facial_emotions import HSEmotionRecognizer
+
 from camera_setup import run_setup_screen
 from drawing_utils import line, intersection, intersection_check, draw_gaze_line, draw_spark
 from inference_utils import get_emotion
@@ -83,10 +93,21 @@ def main():
     output_face_layers = compiled_face.output(0)
     _, _, h_det, w_det = input_face_layer.shape 
     
-    model_emotions = ie.read_model(model="model/emotions-recognition-retail-0003.xml")
-    compiled_emotions_model = ie.compile_model(model=model_emotions, device_name="CPU")
-    input_emo_layer = compiled_emotions_model.input(0)
-    output_emo_layer = compiled_emotions_model.output(0)
+    # Antes: model="model/emotions-recognition-retail-0003.xml"
+    #model_emotions = ie.read_model(model="model/emotions-efficientnet-b0.xml")
+    #compiled_emotions_model = ie.compile_model(model=model_emotions, device_name="CPU")
+    #input_emo_layer = compiled_emotions_model.input(0)
+    #output_emo_layer = compiled_emotions_model.output(0)
+    
+    print("Carregando IA de Emoções (AffectNet/PyTorch)...")
+    recognizer = HSEmotionRecognizer(model_name='enet_b0_8_best_vgaf', device='cpu')
+    
+    # Verifica se a dimensão é dinâmica. Se for, usa o padrão do EfficientNet (224x224)
+    #if input_emo_layer.partial_shape[2].is_dynamic:
+    #    h_emo, w_emo = 224, 224
+    #else:
+    #    h_emo = input_emo_layer.partial_shape[2].get_length()
+    #    w_emo = input_emo_layer.partial_shape[3].get_length()
     
     model_lm = ie.read_model(model="model/facial-landmarks-35-adas-0002.xml")
     compiled_lm = ie.compile_model(model=model_lm, device_name="CPU")
@@ -160,7 +181,8 @@ def main():
                 face_roi = img[ymin:ymax, xmin:xmax]
                 if face_roi.size == 0: continue
 
-                emotion = get_emotion(face_roi, compiled_emotions_model, output_emo_layer, input_emo_layer.shape)
+                #emotion = get_emotion(face_roi, compiled_emotions_model, output_emo_layer, input_emo_layer.shape)
+                emotion, scores = recognizer.predict_emotions(face_roi)
                 
                 """try:
                     path_img = f"images/{emotion}.jpg"
@@ -268,11 +290,11 @@ def main():
         color_st = (0, 0, 255) if init_flag else (0, 255, 0)
         cv2.putText(out_img, status_txt, (500, 350), font, 0.8, color_st, 2)
 
-        ALTURA_MAXIMA = 720 # Você pode mudar esse valor para o que ficar melhor no seu monitor
+        ALTURA_MAXIMA = 720 # posso mudar esse valor para o que ficar melhor no meu monitor
         
         h_out, w_out = out_img.shape[:2]
         
-        # Descobre a escala necessária para a altura bater com o nosso limite
+        # Descobre a escala necessária para a altura bater com o limite
         escala = ALTURA_MAXIMA / h_out
         nova_largura = int(w_out * escala)
         
